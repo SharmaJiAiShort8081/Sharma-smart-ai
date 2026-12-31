@@ -1,0 +1,47 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharma Smart AI</title>
+<style>
+body{background:#101323;color:white;font-family:Arial;padding:20px}
+main{max-width:500px;margin:auto}
+h1{text-align:center;color:#a78bfa}
+.card{background:#252b40;padding:20px;border-radius:15px;margin:20px 0}
+input,button,select{width:100%;padding:14px;margin:10px 0;border:0;border-radius:8px}
+button{background:#8055ed;color:white;font-weight:bold}
+video{width:100%;margin-top:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>SHARMA SMART AI 🚀</h1>
+<p align="center">AI SHORTS GENERATOR</p>
+<div class="card">
+<h3>Upload Your Video</h3>
+<input type="file" id="file" accept="video/*">
+<video id="preview" controls hidden></video>
+<h3>Short Duration</h3>
+<select id="duration">
+<option value="30">30 Seconds</option>
+<option value="45">45 Seconds</option>
+<option value="60">60 Seconds</option>
+</select>
+<button onclick="makePreview()">Preview Video</button>
+<p id="msg"></p>
+</div>
+</main>
+<script>
+function makePreview(){
+const f=document.getElementById('file').files[0];
+if(!f){document.getElementById('msg').innerText='Please select a video';return;}
+const v=document.getElementById('preview');
+v.src=URL.createObjectURL(f);
+v.hidden=false;
+document.getElementById('msg').innerText='Video loaded successfully!';
+}
+</script>
+</body>
+</html>
