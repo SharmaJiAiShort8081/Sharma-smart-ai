@@ -4,44 +4,138 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sharma Smart AI</title>
+<meta name="theme-color" content="#101323">
+<title>SHARMA SMART AI</title>
 <style>
-body{background:#101323;color:white;font-family:Arial;padding:20px}
-main{max-width:500px;margin:auto}
-h1{text-align:center;color:#a78bfa}
-.card{background:#252b40;padding:20px;border-radius:15px;margin:20px 0}
-input,button,select{width:100%;padding:14px;margin:10px 0;border:0;border-radius:8px}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#101323;color:white;font-family:Arial}
+main{max-width:520px;margin:auto}
+h1{text-align:center;color:#b69aff}
+.card{background:#252b40;padding:20px;border-radius:16px;margin:18px 0}
+input,select,button{width:100%;padding:14px;margin:10px 0;border:0;border-radius:9px;font-size:16px}
 button{background:#8055ed;color:white;font-weight:bold}
-video{width:100%;margin-top:15px}
+video{width:100%;margin-top:15px;border-radius:10px}
+p{color:#cbd5e1;line-height:1.5}
+#status{color:#c4b5fd}
+a{display:block;background:#16a34a;color:white;text-align:center;padding:15px;border-radius:9px;text-decoration:none;margin-top:15px}
 </style>
 </head>
 <body>
 <main>
 <h1>SHARMA SMART AI 🚀</h1>
-<p align="center">AI SHORTS GENERATOR</p>
+<p style="text-align:center">AI SHORTS MAKER</p>
+
 <div class="card">
-<h3>Upload Your Video</h3>
+<h3>अपना वीडियो चुनें</h3>
 <input type="file" id="file" accept="video/*">
 <video id="preview" controls hidden></video>
-<h3>Short Duration</h3>
+
+<h3>Short की लंबाई</h3>
 <select id="duration">
-<option value="30">30 Seconds</option>
-<option value="45">45 Seconds</option>
-<option value="60">60 Seconds</option>
+<option value="30">30 सेकंड</option>
+<option value="45">45 सेकंड</option>
+<option value="60">60 सेकंड</option>
 </select>
-<button onclick="makePreview()">Preview Video</button>
-<p id="msg"></p>
+
+<h3>वीडियो क्वालिटी</h3>
+<select id="quality">
+<option value="1080">Full HD 1080p</option>
+<option value="720">HD 720p</option>
+</select>
+
+<h3>कहाँ से Short बनाना है?</h3>
+<select id="position">
+<option value="middle">वीडियो का बीच वाला हिस्सा</option>
+<option value="start">शुरुआत से</option>
+<option value="end">अंत से</option>
+</select>
+
+<button id="make">✨ CREATE MY SHORT</button>
+<p id="status">पहले वीडियो चुनें।</p>
+<progress id="progress" value="0" max="100" style="width:100%" hidden></progress>
+</div>
+
+<div class="card" id="resultBox" hidden>
+<h3>आपका Short तैयार है!</h3>
+<video id="result" controls></video>
+<a id="download" download="Sharma-Smart-Short.mp4">⬇ DOWNLOAD FULL HD VIDEO</a>
+</div>
+
+<div class="card">
+<h3>वीडियो लिंक</h3>
+<input type="url" placeholder="यह सुविधा जल्द आएगी" disabled>
+<p>लिंक से वीडियो प्रोसेस करने के लिए सुरक्षित सर्वर की जरूरत होगी।</p>
 </div>
 </main>
-<script>
-function makePreview(){
-const f=document.getElementById('file').files[0];
-if(!f){document.getElementById('msg').innerText='Please select a video';return;}
-const v=document.getElementById('preview');
-v.src=URL.createObjectURL(f);
-v.hidden=false;
-document.getElementById('msg').innerText='Video loaded successfully!';
-}
+
+<script type="module">
+const $=id=>document.getElementById(id);
+let sourceURL="",resultURL="";
+
+$("file").onchange=()=>{
+ const file=$("file").files[0];
+ if(!file)return;
+ if(sourceURL)URL.revokeObjectURL(sourceURL);
+ sourceURL=URL.createObjectURL(file);
+ $("preview").src=sourceURL;
+ $("preview").hidden=false;
+ $("resultBox").hidden=true;
+ $("status").textContent="वीडियो लोड हो गया!";
+};
+
+$("make").onclick=async()=>{
+ const file=$("file").files[0];
+ if(!file){$("status").textContent="पहले वीडियो चुनें।";return;}
+ const button=$("make"),bar=$("progress");
+ button.disabled=true;bar.hidden=false;bar.value=0;
+ try{
+  $("status").textContent="वीडियो इंजन लोड हो रहा है...";
+  const {FFmpeg}=await import("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
+  const {fetchFile,toBlobURL}=await import("https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js");
+  const ff=new FFmpeg();
+  ff.on("progress",({progress})=>{
+   bar.value=Math.round(progress*100);
+   $("status").textContent="वीडियो बन रहा है... "+bar.value+"%";
+  });
+  const base="https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+  await ff.load({
+   coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),
+   wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")
+  });
+  const ext=(file.name.split(".").pop()||"mp4").replace(/[^a-z0-9]/gi,"");
+  await ff.writeFile("input."+ext,await fetchFile(file));
+  const video=$("preview");
+  const duration=video.duration;
+  const clip=Math.min(Number($("duration").value),duration);
+  let start=0;
+  if($("position").value==="middle")start=Math.max(0,(duration-clip)/2);
+  if($("position").value==="end")start=Math.max(0,duration-clip);
+  const h=Number($("quality").value),w=Math.round(h*9/16);
+  $("status").textContent="9:16 वीडियो तैयार हो रहा है...";
+  await ff.exec([
+   "-ss",String(start),"-i","input."+ext,
+   "-t",String(clip),
+   "-vf",`scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`,
+   "-r","30","-c:v","libx264","-preset","ultrafast",
+   "-crf","23","-c:a","aac","-b:a","128k",
+   "-movflags","+faststart","output.mp4"
+  ]);
+  const data=await ff.readFile("output.mp4");
+  const blob=new Blob([data.buffer],{type:"video/mp4"});
+  if(resultURL)URL.revokeObjectURL(resultURL);
+  resultURL=URL.createObjectURL(blob);
+  $("result").src=resultURL;
+  $("download").href=resultURL;
+  $("resultBox").hidden=false;
+  bar.value=100;
+  $("status").textContent="आपका Short तैयार है!";
+ }catch(error){
+  console.error(error);
+  $("status").textContent="Error: "+error.message+"। Chrome में दोबारा कोशिश करें।";
+ }finally{
+  button.disabled=false;
+ }
+};
 </script>
 </body>
 </html>
